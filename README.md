@@ -157,10 +157,6 @@ behavior of real hardware.
 - [SW2](configs/SW2.txt)
 - [SW3](configs/SW3.txt)
 
-## Limitations
-- No router, so there is no inter-VLAN routing in this lab.
-- Failover was tested on one uplink (SW1 Fa0/1) only.
-
 ## What I Learned
 - Without redundancy, STP has no loops to prevent.
 - The default root is chosen by lowest MAC address, which is random.
