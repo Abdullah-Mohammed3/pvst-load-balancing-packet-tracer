@@ -78,11 +78,11 @@ That is why VLAN 1 also appears in the spanning-tree output.
 ### Before (default settings)
 Every bridge had the default priority 32768, so the lowest MAC address won.
 
-| VLAN           | Root |
-|----------------|------|
+| VLAN              | Root |
+|-------------------|------|
 | 1, 10, 20, 30, 99 | MLS1 (lowest MAC, `0001.4336.902A`) |
 
-On MLS2, all links to the access switches (Fa0/2, Fa0/4, Fa0/6) were
+On MLS2, the links to the access switches (Fa0/2, Fa0/4, Fa0/6) were
 `Altn BLK`. Half of the links were unused.
 
 | Before: MLS1 | Before: MLS2 |
@@ -118,6 +118,32 @@ So both uplinks are used: VLANs 10 and 20 go through MLS1, VLANs 30 and
 
 VLAN 1 was left at the default, so MLS1 is still its root.
 
+## Tests
+
+### 1. Failover
+- Started a continuous ping from PC1 to PC4 (both in VLAN 10).
+- Shut down SW1 Fa0/1, the root port for VLAN 10.
+- Result: 5 ping replies were lost (sent 15, received 10), then the
+  ping recovered by itself.
+- On SW1, Fa0/2 (previously `Altn BLK`) became the new `Root FWD` and the
+  root path cost changed from 19 to 38, because the traffic now reaches
+  MLS1 through MLS2.
+
+![Failover ping](images/failover-ping.png)
+![Failover SW1](images/failover-sw1.png)
+
+The timing comes from Packet Tracer, so it should not be taken as the
+behavior of real hardware.
+
+### 2. BPDU Guard
+- Connected a new switch (SW4) to SW1 Fa0/13, an access port with
+  PortFast and BPDU Guard enabled.
+- Result: SW1 received a BPDU on that port and put it in the
+  err-disabled state, as expected.
+- The test port and SW4 were removed afterwards.
+
+![BPDU Guard](images/bpduguard-errdisable.png)
+
 ## Verification Commands
 - `show spanning-tree`
 - `show spanning-tree vlan <id>`
@@ -133,13 +159,7 @@ VLAN 1 was left at the default, so MLS1 is still its root.
 
 ## Limitations
 - No router, so there is no inter-VLAN routing in this lab.
-- Failover was not tested yet.
-
-## Next Steps
-- Failover test: shut down an active uplink and verify that the blocked
-  link takes over and the ping recovers.
-- BPDU Guard test: connect a switch to an access port and verify that
-  the port goes err-disabled.
+- Failover was tested on one uplink (SW1 Fa0/1) only.
 
 ## What I Learned
 - Without redundancy, STP has no loops to prevent.
@@ -147,6 +167,8 @@ VLAN 1 was left at the default, so MLS1 is still its root.
 - PVST+ runs one spanning tree per VLAN, so each VLAN can have a
   different root and a different forwarding path.
 - A lower priority wins; the VLAN ID is added to the priority.
+- When the root port fails, a blocked port takes over automatically.
+- BPDU Guard protects access ports from unexpected switches.
 
 ## Tools
 - Cisco Packet Tracer
